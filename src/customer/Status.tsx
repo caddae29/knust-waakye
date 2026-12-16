@@ -41,7 +41,7 @@ export default function Status({ order, customer, onHome, onAgain, onPay, onRece
 
   if (order.status === 'ready') {
     return (
-      <div className="flex h-full flex-col items-center bg-leaf px-6 pt-6 pb-4 text-center text-white">
+      <div className="flex h-full flex-col overflow-y-auto items-center bg-leaf px-6 pt-6 pb-4 text-center text-white">
         <div className="flex w-full justify-start"><button type="button" onClick={onHome} aria-label="Home" className="flex h-14 w-14 items-center justify-center rounded-full bg-white/15"><Home size={26} /></button></div>
         <span className="animate-pop mt-2 flex h-28 w-28 items-center justify-center rounded-full bg-white text-leaf"><Check size={72} strokeWidth={3.5} /></span>
         <span className="mt-5 font-display text-[40px] font-extrabold leading-tight">{delivery ? 'On its way' : 'You can come now'}</span>
@@ -66,7 +66,7 @@ export default function Status({ order, customer, onHome, onAgain, onPay, onRece
 
   if (order.status === 'collected' || order.status === 'noshow') {
     return (
-      <div className="flex h-full flex-col items-center px-6 pt-6 pb-6 text-center">
+      <div className="flex h-full flex-col overflow-y-auto items-center px-6 pt-6 pb-6 text-center">
         <div className="flex w-full"><button type="button" onClick={onHome} aria-label="Home" className="flex h-14 w-14 items-center justify-center rounded-full bg-white shadow-card"><Home size={26} /></button></div>
         <span className="mt-16 flex h-24 w-24 items-center justify-center rounded-full bg-terra text-white"><Check size={56} strokeWidth={3} /></span>
         <span className="mt-5 font-display text-[40px] font-extrabold">{order.status === 'collected' ? 'Enjoy your food' : 'Order closed'}</span>
@@ -81,7 +81,7 @@ export default function Status({ order, customer, onHome, onAgain, onPay, onRece
   const awaitingPay = order.status === 'cooking' && !order.payChosen
 
   return (
-    <div className="flex h-full flex-col">
+    <div className="flex h-full flex-col overflow-y-auto">
       <TopBar onBack={onHome} title="My order" />
       <div className="flex-1 overflow-y-auto px-5 pb-5">
         <div className="flex flex-col items-center gap-2 pt-1">
@@ -190,7 +190,7 @@ export function Track({ customer, onFound, onBack }: { customer: Customer; onFou
   }
 
   return (
-    <div className="flex h-full flex-col">
+    <div className="flex h-full flex-col overflow-y-auto">
       <TopBar onBack={onBack} title="Track my order" />
       <div className="flex flex-col gap-3 px-5">
         <input

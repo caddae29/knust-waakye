@@ -40,7 +40,7 @@ export default function NewOrders({ setUndo }: { setUndo: (u: { label: string; u
 
   if (!order) {
     return (
-      <div className="flex h-full flex-col items-center justify-center gap-5 px-8 text-center">
+      <div className="flex h-full flex-col overflow-y-auto items-center justify-center gap-5 px-8 text-center">
         <span className="flex h-28 w-28 items-center justify-center rounded-full bg-cream-2 text-ink-3">
           {sent ? <Check size={56} strokeWidth={3} className="text-leaf" /> : <Mic size={52} />}
         </span>
@@ -62,7 +62,7 @@ export default function NewOrders({ setUndo }: { setUndo: (u: { label: string; u
   }
 
   return (
-    <div key={order.id} className="animate-slide-up flex h-full flex-col">
+    <div key={order.id} className="animate-slide-up flex h-full flex-col overflow-y-auto">
       <div className="flex items-center gap-3 px-4 pt-3">
         <Avatar customer={customer} size={56} showTrust />
         <div className="flex min-w-0 flex-1 flex-col">

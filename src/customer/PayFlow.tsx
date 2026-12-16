@@ -36,7 +36,7 @@ export function HowToPay({ amount, food, fulfil, customer, onMomo, onCollect, on
   const [confirming, setConfirming] = useState(false)
   const delivery = fulfil === 'delivery'
   return (
-    <div className="flex h-full flex-col">
+    <div className="flex h-full flex-col overflow-y-auto">
       <TopBar onBack={confirming ? () => setConfirming(false) : onBack} title="How to pay" />
       <div className="flex flex-1 flex-col items-center justify-center px-5">
         <span className="text-[16px] font-semibold text-ink-3">Total</span>
@@ -80,7 +80,7 @@ export const networkName = (n: Network) => NETWORKS.find((x) => x.id === n) ?? N
 
 export function ChooseNetwork({ onPick, onBack }: { onPick: (n: Network) => void; onBack: () => void }) {
   return (
-    <div className="flex h-full flex-col">
+    <div className="flex h-full flex-col overflow-y-auto">
       <TopBar onBack={onBack} title="Your network" />
       <div className="mt-auto flex flex-col gap-3 px-5 pb-6">
         {NETWORKS.map((n) => (
@@ -99,7 +99,7 @@ export function EnterNumber({ amount, phone, network, onSend, onBack }: { amount
   const [digits, setDigits] = useState(phone.replace(/\D/g, '').slice(-9))
   const n = networkName(network)
   return (
-    <div className="flex h-full flex-col">
+    <div className="flex h-full flex-col overflow-y-auto">
       <TopBar onBack={onBack} title={<span className={`rounded-full px-3 py-1 text-[15px] ${n.className}`}>{n.name} {n.sub}</span>} />
       <div className="flex flex-col items-center px-5 pt-2">
         <span className="font-display text-[72px] font-extrabold leading-none tabular-nums">{cedi(amount)}</span>
@@ -145,7 +145,7 @@ export function Waiting({ amount, label, network, onResult, onCancel }: { amount
   const r = 92
   const c = 2 * Math.PI * r
   return (
-    <div className="flex h-full flex-col items-center bg-[#f6efe2] px-6 pt-14 pb-6 text-center">
+    <div className="flex h-full flex-col overflow-y-auto items-center bg-[#f6efe2] px-6 pt-14 pb-6 text-center">
       <div className="relative flex h-[220px] w-[220px] items-center justify-center">
         <span className="absolute inset-4 animate-pulse-ring rounded-full bg-leaf/30" />
         <svg className="absolute inset-0 -rotate-90" viewBox="0 0 220 220" aria-hidden>
@@ -189,7 +189,7 @@ export function PaymentFailed({ kind, fulfil, customer, orderSent, food, onRetry
   const deposit = depositFor(food, state.settings)
   const later = fulfil === 'delivery' ? 'Pay on delivery' : 'Pay when I collect'
   return (
-    <div className="flex h-full flex-col items-center bg-amber-soft px-6 pt-14 pb-6 text-center">
+    <div className="flex h-full flex-col overflow-y-auto items-center bg-amber-soft px-6 pt-14 pb-6 text-center">
       <span className="flex h-24 w-24 items-center justify-center rounded-full bg-amber text-ink"><AlertTriangle size={50} strokeWidth={2.5} /></span>
       <h2 className="mt-6 font-display text-[34px] font-extrabold leading-tight">{kind === 'deposit' ? 'Deposit did not go through' : 'Payment did not go through'}</h2>
       <p className="mt-2 text-[17px] font-semibold text-ink-2">

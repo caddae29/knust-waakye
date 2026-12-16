@@ -36,7 +36,7 @@ export default function Receipt({ order, fresh = false, onDone }: { order: Order
   }
 
   return (
-    <div className="flex h-full flex-col">
+    <div className="flex h-full flex-col overflow-y-auto">
       <TopBar onBack={onDone} title="Receipt" />
       <div className="flex-1 overflow-y-auto px-5 pb-4">
         {fresh && (

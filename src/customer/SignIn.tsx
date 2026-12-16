@@ -374,7 +374,7 @@ export default function SignIn({ onDone, onSeller }: { onDone: (customerId: stri
 
   if (step === 'changed') {
     return (
-      <div className="flex h-full flex-col px-5 pt-8 pb-5">
+      <div className="flex h-full flex-col overflow-y-auto px-5 pt-8 pb-5">
         {header('Password changed')}
         <p role="status" className="mt-4 text-[17px] leading-snug text-ink-2">
           Your password is updated. We've emailed you a notice. Use your new password next time you sign in.
@@ -388,7 +388,7 @@ export default function SignIn({ onDone, onSeller }: { onDone: (customerId: stri
   }
 
   return (
-    <form className="flex h-full flex-col px-5 pt-10 pb-5" onSubmit={(e) => { e.preventDefault(); if (name.trim() && digits.length === 9 && !busy) save() }}>
+    <form className="flex h-full flex-col overflow-y-auto px-5 pt-10 pb-5" onSubmit={(e) => { e.preventDefault(); if (name.trim() && digits.length === 9 && !busy) save() }}>
       <h1 className="font-display text-[32px] font-extrabold leading-[1.05]">What should Auntie call you?</h1>
       <input
         value={name}

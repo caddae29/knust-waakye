@@ -18,7 +18,7 @@ export default class ErrorBoundary extends Component<{ children: ReactNode; labe
   render() {
     if (!this.state.error) return this.props.children
     return (
-      <div role="alert" className="flex h-full flex-col items-center justify-center gap-4 bg-cream px-6 text-center">
+      <div role="alert" className="flex h-full flex-col overflow-y-auto items-center justify-center gap-4 bg-cream px-6 text-center">
         <span className="font-display text-[26px] font-extrabold">Something went wrong</span>
         <p className="text-[16px] text-ink-2">This screen hit a problem. Your orders are safe. Try again, or reload the page.</p>
         {import.meta.env.DEV && <pre className="max-h-32 w-full overflow-auto rounded-xl bg-white p-3 text-left text-[12px] text-alarm">{this.state.error.message}</pre>}

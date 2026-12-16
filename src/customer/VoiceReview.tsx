@@ -78,7 +78,7 @@ export default function VoiceReview({ take, customer, onRerecord, onSend, onCanc
   }
 
   return (
-    <div className="flex h-full flex-col">
+    <div className="flex h-full flex-col overflow-y-auto">
       <TopBar onBack={() => { stopPlayback(); onCancel() }} title="Your voice order" />
       <div className="flex-1 overflow-y-auto px-5 pb-5">
         <div className="rounded-[24px] bg-white p-4 shadow-card">
@@ -161,7 +161,7 @@ export default function VoiceReview({ take, customer, onRerecord, onSend, onCanc
 /** Shown the moment a voice order reaches Auntie, so the customer knows it went through. */
 export function OrderSent({ order, onDone }: { order: Order; onDone: () => void }) {
   return (
-    <div className="flex h-full flex-col items-center bg-leaf px-6 pt-14 pb-6 text-center text-white">
+    <div className="flex h-full flex-col overflow-y-auto items-center bg-leaf px-6 pt-14 pb-6 text-center text-white">
       <span className="animate-pop flex h-28 w-28 items-center justify-center rounded-full bg-white text-leaf"><Check size={72} strokeWidth={3.5} /></span>
       <span className="mt-6 font-display text-[38px] font-extrabold leading-tight">Order sent</span>
       <span className="mt-2 text-[18px] font-semibold opacity-90">Your order was made successfully.</span>

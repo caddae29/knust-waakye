@@ -57,7 +57,7 @@ function LockScreen({ onUnlock }: { onUnlock: () => void }) {
 
   const field = 'min-h-16 rounded-[20px] bg-white px-5 text-[20px] font-bold text-ink outline-none placeholder:text-ink-3'
   return (
-    <form className="flex h-full flex-col bg-terra px-6 pt-14 pb-6 text-white" onSubmit={(e) => { e.preventDefault(); if (!busy) signIn() }}>
+    <form className="flex h-full flex-col overflow-y-auto bg-terra px-6 pt-14 pb-6 text-white" onSubmit={(e) => { e.preventDefault(); if (!busy) signIn() }}>
       <div className="flex flex-col items-center gap-2">
         <span className="flex h-20 w-20 items-center justify-center rounded-[26px] bg-cream font-display text-[44px] font-extrabold text-terra">A</span>
         <span className="font-display text-[28px] font-extrabold">Waakye Orders</span>

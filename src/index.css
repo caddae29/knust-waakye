@@ -58,7 +58,8 @@
   body {
     font-family: var(--font-sans);
     color: var(--color-ink);
-    background: #e9dcc6;
+    background: var(--color-cream);
+    overscroll-behavior-y: none;
   }
 
   button {

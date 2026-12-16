@@ -59,7 +59,7 @@ export default function OrderScreen({ customer, activeOrder, onDraft, onVoice, o
   const canGo = !shitoMissing(packs) && fulfilReady(choice)
 
   return (
-    <div className="flex h-full flex-col">
+    <div className="flex h-full flex-col overflow-y-auto">
       <div className="flex items-center justify-between px-4 pt-3">
         <button type="button" onClick={onAccount} aria-label="Account" className="rounded-full"><Avatar customer={customer} size={48} /></button>
         <button type="button" onClick={onTrack} className="flex min-h-12 items-center gap-2 rounded-full bg-white px-4 text-[15px] font-bold shadow-card">
