@@ -1,6 +1,6 @@
 /** Turns Supabase auth errors into short, plain messages for the sign-in screens. */
 
-export type AuthErrorKind = 'wrong-password' | 'email-limit' | 'too-many-tries' | 'already-exists' | 'weak-password' | 'same-password' | 'not-confirmed' | 'link-expired' | 'account-gone' | 'email-failed' | 'other'
+export type AuthErrorKind = 'wrong-password' | 'email-limit' | 'too-many-tries' | 'already-exists' | 'weak-password' | 'same-password' | 'not-confirmed' | 'link-expired' | 'account-gone' | 'email-failed' | 'signups-off' | 'bad-code' | 'other'
 
 export interface AuthProblem {
   kind: AuthErrorKind
@@ -18,6 +18,8 @@ const MESSAGES: Record<Exclude<AuthErrorKind, 'other'>, string> = {
   'link-expired': 'This link has expired or was already used.',
   'account-gone': 'We could not find your account. Please sign in again, or create a new account.',
   'email-failed': 'We could not send the email right now. Please try again in a few minutes.',
+  'signups-off': 'New accounts cannot be created right now. Please try again later, or ask Auntie.',
+  'bad-code': 'That code is wrong or has expired. Check the email, or send a new code.',
 }
 
 /** Postgres error codes are 5 letters/digits (e.g. 23503); their messages are for developers, not customers. */
@@ -33,7 +35,10 @@ const KIND_BY_CODE: Record<string, Exclude<AuthErrorKind, 'other'>> = {
   weak_password: 'weak-password',
   same_password: 'same-password',
   email_not_confirmed: 'not-confirmed',
+  signup_disabled: 'signups-off',
   otp_expired: 'link-expired',
+  reauthentication_not_valid: 'bad-code',
+  reauthentication_needed: 'bad-code',
   session_not_found: 'link-expired',
 }
 
@@ -55,6 +60,7 @@ export function authProblem(e: unknown): AuthProblem {
     else if (text.includes('already registered')) kind = 'already-exists'
     else if (text.includes('email not confirmed')) kind = 'not-confirmed'
     else if (text.includes('error sending')) kind = 'email-failed'
+    else if (text.includes('signups not allowed')) kind = 'signups-off'
     else if (text.includes('should be different')) kind = 'same-password'
     else if (text.includes('token has expired or is invalid') || err.name === 'AuthSessionMissingError') kind = 'link-expired'
   }

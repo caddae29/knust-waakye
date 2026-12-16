@@ -143,12 +143,20 @@ export default function SignIn({ onDone, onSeller }: { onDone: (customerId: stri
     setStep('confirm')
   }
 
+  /** Emails the person a "you just signed in" notice. In the background: a failed email never blocks signing in. */
+  const notifySignIn = () => {
+    customerDb.functions.invoke('notify-sign-in', { body: {} }).then(({ error }) => {
+      if (error && import.meta.env.DEV) console.warn('[sign-in notice] not sent:', error)
+    }).catch(() => {})
+  }
+
   // The main form only ever calls signInWithPassword or signUp, and never falls back to another email.
   const passwordSubmit = () => run(async () => {
     if (mode === 'signin') {
       const { data, error } = await customerDb.auth.signInWithPassword({ email: email.trim(), password })
       if (error && authProblem(error).kind === 'not-confirmed') return showConfirm('unconfirmed')
       if (error) throw error
+      notifySignIn()
       await enter(data.user.id)
       return
     }

@@ -15,49 +15,95 @@ import VoiceReview, { OrderSent, type Take } from './VoiceReview'
 import { Dots } from './shared'
 
 /** Lets a signed-in customer change their password. */
+/**
+ * Change password: the one place that asks for email confirmation. A code is emailed first,
+ * and the new password is only saved with that code, so a phone left signed in is not enough.
+ */
 function SetPassword() {
-  const [open, setOpen] = useState(false)
+  const [step, setStep] = useState<'closed' | 'form' | 'code'>('closed')
   const [password, setPassword] = useState('')
   const [repeat, setRepeat] = useState('')
+  const [code, setCode] = useState('')
   const [busy, setBusy] = useState(false)
-  const mismatch = repeat.length > 0 && repeat !== password && (repeat.length >= password.length || !password.startsWith(repeat))
-  const canSave = password.length >= 6 && password === repeat && !busy
+  const [resendIn, setResendIn] = useState(0)
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null)
+  const mismatch = repeat.length > 0 && repeat !== password && (repeat.length >= password.length || !password.startsWith(repeat))
+  const canSend = password.length >= 6 && password === repeat && !busy
 
-  const save = async () => {
+  useEffect(() => {
+    if (resendIn <= 0) return
+    const t = window.setTimeout(() => setResendIn((n) => n - 1), 1000)
+    return () => window.clearTimeout(t)
+  }, [resendIn])
+
+  const close = () => { setStep('closed'); setPassword(''); setRepeat(''); setCode(''); setNote(null) }
+
+  const run = async (fn: () => Promise<void>) => {
     setBusy(true)
     setNote(null)
-    const { error } = await customerDb.auth.updateUser({ password })
-    setBusy(false)
-    if (error) { feedback('error'); setNote({ ok: false, text: authProblem(error).message }); return }
-    feedback('ok')
-    setPassword('')
-    setRepeat('')
-    setOpen(false)
-    setNote({ ok: true, text: 'Password saved. Next time, sign in with your email and password.' })
+    try { await fn() } catch (e) { feedback('error'); setNote({ ok: false, text: authProblem(e).message }) } finally { setBusy(false) }
   }
 
-  if (!open) {
+  // Step 1: email a code to the account's own address.
+  const sendCode = () => run(async () => {
+    const { error } = await customerDb.auth.reauthenticate()
+    if (error) throw error
+    setCode('')
+    setResendIn(60)
+    setStep('code')
+  })
+
+  // Step 2: save the new password together with the code.
+  const save = () => run(async () => {
+    const { error } = await customerDb.auth.updateUser({ password, nonce: code.trim() })
+    if (error) { setCode(''); throw error }
+    feedback('ok')
+    close()
+    setNote({ ok: true, text: 'Password changed. Use your new password next time you sign in.' })
+  })
+
+  if (step === 'closed') {
     return (
       <div className="mt-3">
-        <button type="button" onClick={() => { setOpen(true); setNote(null) }} className="flex min-h-14 w-full items-center gap-3 rounded-[20px] bg-white px-4 text-[16px] font-semibold">
+        <button type="button" onClick={() => { setStep('form'); setNote(null) }} className="flex min-h-14 w-full items-center gap-3 rounded-[20px] bg-white px-4 text-[16px] font-semibold">
           <KeyRound size={22} /> Change password
         </button>
-        {note && <p className={`mt-2 px-1 text-[14px] font-semibold ${note.ok ? 'text-leaf' : 'text-alarm'}`}>{note.text}</p>}
+        {note && <p role="status" className={`mt-2 px-1 text-[14px] font-semibold ${note.ok ? 'text-leaf' : 'text-alarm'}`}>{note.text}</p>}
       </div>
     )
   }
+
+  if (step === 'code') {
+    return (
+      <form className="mt-3 flex flex-col gap-2 rounded-[20px] bg-white p-3" onSubmit={(e) => { e.preventDefault(); if (code.trim().length >= 6 && !busy) save() }}>
+        <p className="px-1 text-[15px] font-semibold text-ink-2">We emailed you a code to confirm it is really you. Check your inbox and spam folder.</p>
+        <label htmlFor="password-code" className="px-1 text-[15px] font-bold text-ink-2">Code from the email</label>
+        <input id="password-code" inputMode="numeric" autoComplete="one-time-code" maxLength={10} value={code} onChange={(e) => setCode(e.target.value.replace(/D/g, ''))} className="min-h-14 rounded-[16px] bg-cream px-4 text-center font-display text-[24px] font-extrabold tracking-[0.25em] tabular-nums outline-none ring-2 ring-terra" />
+        {resendIn > 0 ? (
+          <span className="px-1 text-[14px] font-semibold text-ink-3">Send again in {resendIn}s</span>
+        ) : (
+          <button type="button" onClick={sendCode} disabled={busy} className="min-h-10 self-start px-1 text-[15px] font-bold text-terra underline underline-offset-4">Send the code again</button>
+        )}
+        {note && <p role="alert" className="px-1 text-[14px] font-semibold text-alarm">{note.text}</p>}
+        <div className="grid grid-cols-2 gap-2">
+          <BigButton tone="light" onClick={close}>Cancel</BigButton>
+          <BigButton tone="terra" type="submit" disabled={code.trim().length < 6 || busy}>{busy ? 'Saving…' : 'Save'}</BigButton>
+        </div>
+      </form>
+    )
+  }
+
   return (
-    <form className="mt-3 flex flex-col gap-2 rounded-[20px] bg-white p-3" onSubmit={(e) => { e.preventDefault(); if (canSave) save() }}>
+    <form className="mt-3 flex flex-col gap-2 rounded-[20px] bg-white p-3" onSubmit={(e) => { e.preventDefault(); if (canSend) sendCode() }}>
       <label htmlFor="new-password" className="px-1 text-[15px] font-bold text-ink-2">New password (at least 6 characters)</label>
       <input id="new-password" type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} className="min-h-14 rounded-[16px] bg-cream px-4 text-[18px] font-bold outline-none ring-2 ring-terra" />
       <label htmlFor="repeat-password" className="px-1 text-[15px] font-bold text-ink-2">Confirm new password</label>
       <input id="repeat-password" type="password" autoComplete="new-password" value={repeat} onChange={(e) => setRepeat(e.target.value)} aria-invalid={mismatch || undefined} aria-describedby={mismatch ? 'repeat-password-error' : undefined} className={`min-h-14 rounded-[16px] bg-cream px-4 text-[18px] font-bold outline-none ring-2 ${mismatch ? 'ring-alarm' : 'ring-terra'}`} />
       {mismatch && <p id="repeat-password-error" className="px-1 text-[14px] font-bold text-alarm">Passwords don't match.</p>}
-      {note && <p className="px-1 text-[14px] font-semibold text-alarm">{note.text}</p>}
+      {note && <p role="alert" className="px-1 text-[14px] font-semibold text-alarm">{note.text}</p>}
       <div className="grid grid-cols-2 gap-2">
-        <BigButton tone="light" onClick={() => { setOpen(false); setPassword(''); setRepeat(''); setNote(null) }}>Cancel</BigButton>
-        <BigButton tone="terra" type="submit" disabled={!canSave}>{busy ? 'Saving…' : 'Save'}</BigButton>
+        <BigButton tone="light" onClick={close}>Cancel</BigButton>
+        <BigButton tone="terra" type="submit" disabled={!canSend}>{busy ? 'Sending code…' : 'Next'}</BigButton>
       </div>
     </form>
   )
