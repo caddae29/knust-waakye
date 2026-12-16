@@ -18,8 +18,10 @@ const RESEND_WAIT = 60
  * confirm: "check your email" after sign-up, or when signing in before confirming.
  * forgot: asks for an email and sends a reset link. reset: opened from that link.
  */
-type Step = 'checking' | 'password' | 'confirm' | 'forgot' | 'reset' | 'changed' | 'details'
+type Step = 'checking' | 'password' | 'confirm' | 'forgot' | 'reset' | 'changed' | 'created' | 'details'
 const CHANGED_PAUSE_MS = 4000
+/** How long "Account created" shows before the Sign in page comes back by itself. */
+const CREATED_PAUSE_MS = 3000
 type Mode = 'signin' | 'signup'
 type ConfirmReason = 'signup' | 'unconfirmed' | 'expired'
 
@@ -139,13 +141,6 @@ export default function SignIn({ onDone, onSeller }: { onDone: (customerId: stri
     try { await fn() } catch (e) { feedback('error'); setProblem(authProblem(e)) } finally { setBusy(false) }
   }
 
-  const showConfirm = (reason: ConfirmReason) => {
-    setConfirmReason(reason)
-    setSent(false)
-    setResendIn(reason === 'signup' ? RESEND_WAIT : 0)
-    setStep('confirm')
-  }
-
   /** Emails the person a "you just signed in" notice. In the background: a failed email never blocks signing in. */
   const notifySignIn = () => {
     customerDb.functions.invoke('notify-sign-in', { body: {} }).then(({ error }) => {
@@ -157,7 +152,6 @@ export default function SignIn({ onDone, onSeller }: { onDone: (customerId: stri
   const passwordSubmit = () => run(async () => {
     if (mode === 'signin') {
       const { data, error } = await customerDb.auth.signInWithPassword({ email: email.trim(), password })
-      if (error && authProblem(error).kind === 'not-confirmed') return showConfirm('unconfirmed')
       if (error) throw error
       notifySignIn()
       await enter(data.user.id)
@@ -173,6 +167,7 @@ export default function SignIn({ onDone, onSeller }: { onDone: (customerId: stri
     setRepeatPassword('')
     setCreated(true)
     feedback('ok')
+    setStep('created')
   })
 
   /** "Send me an email" actions: the same answer whether or not the email has an account. */
@@ -216,6 +211,13 @@ export default function SignIn({ onDone, onSeller }: { onDone: (customerId: stri
     const t = window.setTimeout(continueAfterChange, CHANGED_PAUSE_MS)
     return () => window.clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step])
+
+  // "Account created" moves on to the Sign in page by itself after a short pause.
+  useEffect(() => {
+    if (step !== 'created') return
+    const t = window.setTimeout(() => setStep('password'), CREATED_PAUSE_MS)
+    return () => window.clearTimeout(t)
   }, [step])
 
   /** The account behind this phone's sign-in no longer exists: forget the sign-in and start again. */
@@ -391,6 +393,20 @@ export default function SignIn({ onDone, onSeller }: { onDone: (customerId: stri
         {problemEl}
         <BigButton tone="terra" type="submit" className="mt-auto w-full text-[20px]" disabled={!ok}>{busy ? 'SAVING…' : 'SAVE NEW PASSWORD'}</BigButton>
       </form>
+    )
+  }
+
+  if (step === 'created') {
+    return (
+      <div className="flex h-full flex-col overflow-y-auto px-5 pt-8 pb-5">
+        {header('Account created')}
+        <p role="status" className="mt-4 rounded-[16px] bg-leaf/10 px-4 py-3 text-center text-[17px] font-semibold leading-snug text-leaf">
+          Your account was created successfully. Taking you to Sign in…
+        </p>
+        <BigButton tone="terra" className="mt-auto w-full text-[20px]" onClick={() => setStep('password')}>
+          SIGN IN NOW
+        </BigButton>
+      </div>
     )
   }
 
