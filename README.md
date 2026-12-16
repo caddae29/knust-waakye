@@ -14,7 +14,7 @@ Uses **npm**.
 
 ## Structure
 
-- `src/App.tsx` — the two phone frames and demo controls
+- `src/App.tsx` — the real app (full screen, one sign-in; sellers go to Auntie's screens) and, at `?demo`, the two-phone test layout with demo controls
 - `src/lib/` — data model, prices, store (reducer), shared UI
 - `src/lib/supabase.ts` — Supabase clients (one session per phone), from `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` in `.env`
 - `src/lib/remote.ts` — order reads/writes and app ↔ database mapping

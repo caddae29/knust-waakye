@@ -46,13 +46,19 @@ export function clearAuthLanding() {
   window.history.replaceState(window.history.state, '', u.toString())
 }
 
-// Both phones run in one browser tab, so each keeps its own sign-in session.
-// Only the customer's phone reads tokens from email links; otherwise Auntie's phone would sign in as the customer too.
+/**
+ * The real app is one phone with one sign-in: a seller account opens Auntie's screens, anyone else the customer's.
+ * Adding ?demo to the address shows the old two-phone test layout instead.
+ */
+export const DEMO = typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('demo')
+
+// In the demo both phones run in one browser tab, so each keeps its own sign-in session, and only the
+// customer's phone reads tokens from email links (otherwise Auntie's phone would sign in as the customer too).
 const makeClient = (storageKey: string, detectSessionInUrl: boolean) => createClient(url, anonKey, { auth: { storageKey, detectSessionInUrl } })
 
-/** The customer's phone: email + password, with email links for confirming and resetting. */
+/** The signed-in person (customer or Auntie): email + password, with email links for confirming and resetting. */
 export const customerDb = makeClient('knust-waakye-customer', true)
-/** Auntie's phone: signs in with email + password and must be a seller. */
-export const auntieDb = makeClient('knust-waakye-auntie', false)
+/** Auntie's side. The same sign-in as everyone in the real app; a separate one only in the two-phone demo. */
+export const auntieDb = DEMO ? makeClient('knust-waakye-auntie', false) : customerDb
 
 export default customerDb

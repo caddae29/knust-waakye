@@ -5,6 +5,7 @@ import CustomerApp from '@/customer/CustomerApp'
 import ErrorBoundary from '@/lib/ErrorBoundary'
 import { fmtTime } from '@/lib/data'
 import { StoreProvider, isOpen, useStore } from '@/lib/store'
+import { DEMO, customerDb } from '@/lib/supabase'
 
 const PHONE_W = 390
 const PHONE_H = 844
@@ -77,7 +78,7 @@ function RemoteError() {
   if (!state.remoteError) return null
   return (
     <div role="alert" className="flex max-w-[640px] items-start gap-3 rounded-[16px] bg-white px-4 py-3 text-left text-[14px] font-semibold text-alarm shadow-card">
-      <span className="flex-1">Could not reach Supabase: {state.remoteError}</span>
+      <span className="flex-1">{DEMO ? 'Could not reach Supabase: ' : 'Connection problem: '}{state.remoteError}</span>
       <button type="button" onClick={() => dispatch({ type: 'remoteError', message: null })} className="font-bold text-ink-2 underline">Dismiss</button>
     </div>
   )
@@ -104,7 +105,7 @@ function Stage() {
           <span className="text-[15px] font-semibold text-ink-2">KNUST Waakye, Ayeduase gate</span>
         </div>
         <DemoPanel />
-        <p className="text-[13px] font-medium text-ink-3">Auntie signs in with her seller account; customers sign in with an email code. Orders are saved in Supabase.</p>
+        <p className="text-[13px] font-medium text-ink-3">Test layout: both phones side by side. Orders are saved in Supabase.</p>
         <RemoteError />
       </header>
 
@@ -126,10 +127,53 @@ function Stage() {
   )
 }
 
-export default function App() {
+/** Minutes after midnight, Ghana time (UTC all year). */
+const realMinutes = () => {
+  const d = new Date()
+  return d.getUTCHours() * 60 + d.getUTCMinutes()
+}
+
+/** The real app runs on the real time of day; only the demo moves its clock by hand. */
+function useRealClock() {
+  const { dispatch } = useStore()
+  useEffect(() => {
+    const tick = () => dispatch({ type: 'setClock', now: realMinutes() })
+    tick()
+    const t = window.setInterval(tick, 20_000)
+    return () => window.clearInterval(t)
+  }, [dispatch])
+}
+
+/**
+ * The real app: one full screen and one sign-in page for everyone.
+ * A seller account goes to Auntie's screens; any other account to the customer's.
+ */
+function RealApp() {
+  useRealClock()
+  const [role, setRole] = useState<'customer' | 'seller'>('customer')
+  // Remounting the customer side after Auntie signs out starts it again at a clean sign-in page.
+  const [session, setSession] = useState(0)
+  const signOutSeller = () => {
+    void customerDb.auth.signOut()
+    setRole('customer')
+    setSession((n) => n + 1)
+  }
   return (
-    <StoreProvider>
-      <Stage />
-    </StoreProvider>
+    <div className="flex h-dvh justify-center bg-cream-2">
+      <div className="relative flex h-full w-full max-w-[480px] flex-col overflow-hidden bg-cream pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] shadow-card">
+        <div className="px-3 empty:hidden [&>*]:mt-2"><RemoteError /></div>
+        <div className="relative min-h-0 flex-1">
+          {role === 'seller' ? (
+            <ErrorBoundary label="Auntie's screens"><AuntieApp signedIn onSignOut={signOutSeller} /></ErrorBoundary>
+          ) : (
+            <ErrorBoundary label="customer screens"><CustomerApp key={session} onSeller={() => setRole('seller')} /></ErrorBoundary>
+          )}
+        </div>
+      </div>
+    </div>
   )
+}
+
+export default function App() {
+  return <StoreProvider>{DEMO ? <Stage /> : <RealApp />}</StoreProvider>
 }

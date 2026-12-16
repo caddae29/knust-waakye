@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Check, ChevronDown, ChevronRight, Coins, EyeOff, Fingerprint, Lock, Package, Send, ShieldCheck, Tag, Trash2 } from 'lucide-react'
+import { Check, ChevronDown, ChevronRight, Coins, EyeOff, LogOut, Package, Send, ShieldCheck, Tag, Trash2, UserRound } from 'lucide-react'
 import { firstName, orderTotal } from '@/lib/data'
 import { findCustomer, useStore } from '@/lib/store'
 import { Avatar, SectionLabel, feedback } from '@/lib/ui'
@@ -91,8 +91,8 @@ export default function Money({ onLock, onItems }: { onLock: () => void; onItems
       <div className="mt-3"><SectionLabel>Privacy</SectionLabel></div>
       <div className="divide-y divide-cream-2 overflow-hidden rounded-[20px] bg-white shadow-card">
         <div className={row}>
-          <Fingerprint size={24} className="text-leaf" /> PIN lock
-          <button type="button" onClick={onLock} className="ml-auto flex min-h-14 items-center gap-2 rounded-2xl bg-ink px-4 text-cream"><Lock size={20} />Lock</button>
+          <UserRound size={24} className="text-leaf" /> Your account
+          <button type="button" onClick={onLock} className="ml-auto flex min-h-14 items-center gap-2 rounded-2xl bg-ink px-4 text-cream"><LogOut size={20} />Sign out</button>
         </div>
         <div className={row}><EyeOff size={24} className="text-leaf" /> Numbers hidden</div>
         <div className={row}><Trash2 size={24} className="text-leaf" /> Delete after 7 days</div>

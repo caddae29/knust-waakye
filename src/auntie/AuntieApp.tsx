@@ -5,7 +5,7 @@ import { authProblem } from '@/lib/authErrors'
 import { isSeller } from '@/lib/remote'
 import { useStore } from '@/lib/store'
 import { auntieDb } from '@/lib/supabase'
-import { UndoChip, feedback } from '@/lib/ui'
+import { BigButton, UndoChip, feedback } from '@/lib/ui'
 import Collection from './Collection'
 import Finished from './Finished'
 import Items from './Items'
@@ -99,9 +99,17 @@ function ReopenedBanner() {
   )
 }
 
-export default function AuntieApp() {
+/** signedIn + onSignOut: the real app has already signed her in on the shared sign-in page. */
+export default function AuntieApp({ signedIn = false, onSignOut }: { signedIn?: boolean; onSignOut?: () => void } = {}) {
   const { state, dispatch } = useStore()
-  const [locked, setLocked] = useState(true)
+  const [locked, setLocked] = useState(!signedIn)
+  const [confirmOut, setConfirmOut] = useState(false)
+  const signOut = () => {
+    setConfirmOut(false)
+    if (onSignOut) return onSignOut()
+    setLocked(true)
+    void auntieDb.auth.signOut()
+  }
   const [tab, setTab] = useState<Tab>('orders')
   const [packing, setPacking] = useState<string | null>(null)
   const [collect, setCollect] = useState<{ code?: string } | null>(null)
@@ -129,7 +137,7 @@ export default function AuntieApp() {
         {tab === 'orders' && <Queue onPack={setPacking} onCollect={(code) => setCollect({ code })} onOpenNew={() => setTab('mic')} setUndo={setUndo} />}
         {tab === 'mic' && <NewOrders setUndo={setUndo} />}
         {tab === 'finished' && <Finished setUndo={setUndo} />}
-        {tab === 'money' && <Money onLock={() => { setLocked(true); void auntieDb.auth.signOut() }} onItems={() => setItems(true)} />}
+        {tab === 'money' && <Money onLock={() => setConfirmOut(true)} onItems={() => setItems(true)} />}
       </div>
 
       {undo && (
@@ -171,6 +179,18 @@ export default function AuntieApp() {
         />
       )}
       {collect && <Collection initialCode={collect.code} onClose={() => setCollect(null)} onPack={(id) => { setCollect(null); setPacking(id) }} setUndo={setUndo} />}
+      {confirmOut && (
+        <div className="absolute inset-0 z-40 flex items-center justify-center bg-ink/50 p-6" onClick={() => setConfirmOut(false)}>
+          <div role="dialog" aria-modal="true" aria-labelledby="auntie-sign-out-title" className="animate-slide-up w-full rounded-[24px] bg-cream p-5" onClick={(e) => e.stopPropagation()}>
+            <h2 id="auntie-sign-out-title" className="text-[22px] font-bold">Sign out?</h2>
+            <p className="mt-1 text-[16px] text-ink-3">New orders will not reach this phone until you sign in again.</p>
+            <div className="mt-5 grid grid-cols-2 gap-3">
+              <BigButton tone="light" onClick={() => setConfirmOut(false)}>Cancel</BigButton>
+              <BigButton onClick={signOut}>Sign out</BigButton>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

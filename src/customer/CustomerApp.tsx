@@ -65,7 +65,7 @@ function SetPassword() {
 
 type Screen = 'order' | 'review' | 'sent' | 'pay' | 'network' | 'number' | 'waiting' | 'failed' | 'receipt' | 'status' | 'track'
 
-export default function CustomerApp() {
+export default function CustomerApp({ onSeller }: { onSeller?: () => void } = {}) {
   const { state, dispatch } = useStore()
   const [customerId, setCustomerId] = useState<string | null>(null)
   const [screen, setScreen] = useState<Screen>('order')
@@ -134,7 +134,7 @@ export default function CustomerApp() {
     return (
       <div className="relative h-full bg-cream">
         {bannerEl}
-        <SignIn onDone={(id) => { setCustomerId(id); setScreen('order') }} />
+        <SignIn onSeller={onSeller} onDone={(id) => { setCustomerId(id); setScreen('order') }} />
       </div>
     )
   }

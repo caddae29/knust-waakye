@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { authProblem, isSendFailure, type AuthProblem } from '@/lib/authErrors'
-import { loadOwnCustomer, saveCustomer } from '@/lib/remote'
+import { isSeller, loadOwnCustomer, saveCustomer } from '@/lib/remote'
 import { useStore } from '@/lib/store'
 import { authRedirectUrl, clearAuthLanding, customerDb, takeAuthLanding } from '@/lib/supabase'
 import { BigButton, feedback } from '@/lib/ui'
@@ -51,7 +51,8 @@ function PasswordField({ id, label, value, onChange, autoComplete, invalid, desc
   )
 }
 
-export default function SignIn({ onDone }: { onDone: (customerId: string) => void }) {
+/** onSeller: set in the real app, where this one page also signs Auntie in and sends her to her own screens. */
+export default function SignIn({ onDone, onSeller }: { onDone: (customerId: string) => void; onSeller?: () => void }) {
   const { dispatch } = useStore()
   const [step, setStep] = useState<Step>('checking')
   const [mode, setMode] = useState<Mode>('signin')
@@ -78,6 +79,8 @@ export default function SignIn({ onDone }: { onDone: (customerId: string) => voi
 
   /** Signed in: go straight in if the customer row is complete, otherwise ask for name and phone. */
   const enter = async (userId: string) => {
+    // Auntie's account goes to her screens; if the check itself fails, carry on as a customer.
+    if (onSeller && (await isSeller(userId).catch(() => false))) { feedback('ok'); onSeller(); return }
     const c = await loadOwnCustomer(userId)
     if (c && c.name && c.phone) return finish(c)
     if (c) { setName(c.name); setDigits(c.phone.replace(/\D/g, '').slice(-9)) }

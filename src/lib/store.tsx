@@ -123,6 +123,8 @@ type Action =
   | { type: 'remoteError'; message: string | null }
   | { type: 'settings'; settings: ShopSettings; deliveryFee?: number; resetAt?: number }
   /** Item names or photos changed (ITEMS was updated in place); redraw. */
+  /** The real app follows the real time of day (Ghana = UTC); the demo moves its clock by hand. */
+  | { type: 'setClock'; now: number }
   | { type: 'menu'; prices?: Partial<Prices>; finishedAt?: Partial<Record<ItemId, number | null>> }
   /** Auntie tapped OK on the "switched back on for today" banner. */
   | { type: 'acceptReopened' }
@@ -214,6 +216,8 @@ function reducer(s: State, a: Action): State {
         orders: s.orders.map((o) => (o.payState === 'pending' && o.pendingSince !== null && now - o.pendingSince >= 10 ? { ...o, payState: 'unpaid', pendingSince: null } : o)),
       }
     }
+    case 'setClock':
+      return a.now === s.now ? s : reducer(s, { type: 'advance', mins: a.now - s.now })
     case 'walkIn': {
       if (!isOpen(s)) return s
       const note = WALK_IN_NOTES[s.walkInIndex % WALK_IN_NOTES.length]
@@ -452,7 +456,8 @@ function remoteWrite(a: Action, s: State): Promise<unknown> | null {
 function useRemoteOrders(dispatch: React.Dispatch<Action>, reloaders: React.RefObject<Set<() => void>>) {
   useEffect(() => {
     const report = (e: unknown) => dispatch({ type: 'remoteError', message: errorText(e) })
-    const stops = ([customerDb, auntieDb] as SupabaseClient[]).map((db, n) => {
+    // One client in the real app, two in the demo; never subscribe the same one twice.
+    const stops = ([...new Set([customerDb, auntieDb])] as SupabaseClient[]).map((db, n) => {
       let channel: RealtimeChannel | null = null
       let userId: string | null = null
       let timer = 0
