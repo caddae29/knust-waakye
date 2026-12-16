@@ -5,6 +5,7 @@ import { useStore } from '@/lib/store'
 import { authRedirectUrl, clearAuthLanding, customerDb, takeAuthLanding } from '@/lib/supabase'
 import { BigButton, feedback } from '@/lib/ui'
 import type { Customer } from '@/lib/data'
+import waakyeImg from '@/assets/food/waakye.jpg'
 import { GhanaFlag } from './shared'
 
 const fmtPhone = (d: string) => [d.slice(0, 2), d.slice(2, 5), d.slice(5, 9)].filter(Boolean).join(' ')
@@ -240,7 +241,7 @@ export default function SignIn({ onDone, onSeller }: { onDone: (customerId: stri
 
   const header = (title: ReactNode) => (
     <>
-      <span className="flex h-16 w-16 items-center justify-center rounded-[22px] bg-terra font-display text-[36px] font-extrabold text-white">A</span>
+      <img src={waakyeImg} alt="A plate of waakye" className="h-20 w-20 rounded-[22px] object-cover shadow-card" draggable={false} />
       <h1 className="mt-5 font-display text-[32px] font-extrabold leading-[1.05]">{title}</h1>
     </>
   )
@@ -263,7 +264,7 @@ export default function SignIn({ onDone, onSeller }: { onDone: (customerId: stri
     const canSubmit = emailOk && !busy && (signup ? password.length >= PASSWORD_MIN && password === repeatPassword : password.length > 0)
     return (
       <form className="flex h-full flex-col overflow-y-auto px-5 pt-8 pb-5" onSubmit={(e) => { e.preventDefault(); if (canSubmit) passwordSubmit() }}>
-        {header('Food from Auntie')}
+        {header('KNUST WAAKYE')}
         <div className="mt-5 grid grid-cols-2 gap-1 rounded-full bg-white p-1 shadow-card" role="group" aria-label="Sign in or create account">
           {(['signin', 'signup'] as const).map((m) => (
             <button key={m} type="button" aria-pressed={mode === m} onClick={() => { setMode(m); setRepeatPassword(''); setProblem(null) }} className={`min-h-11 rounded-full text-[16px] font-bold ${mode === m ? 'bg-terra text-white' : 'text-ink-2'}`}>
