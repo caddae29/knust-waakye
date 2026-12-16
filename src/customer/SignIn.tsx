@@ -70,6 +70,8 @@ export default function SignIn({ onDone, onSeller }: { onDone: (customerId: stri
   const [resetUser, setResetUser] = useState<string | null>(null)
   const [newPassword, setNewPassword] = useState('')
   const [repeatPassword, setRepeatPassword] = useState('')
+  /** Just created an account: show the success note on the Sign in form. */
+  const [created, setCreated] = useState(false)
 
   const emailOk = /^\S+@\S+\.\S+$/.test(email.trim())
 
@@ -133,6 +135,7 @@ export default function SignIn({ onDone, onSeller }: { onDone: (customerId: stri
   const run = async (fn: () => Promise<void>) => {
     setBusy(true)
     setProblem(null)
+    setCreated(false)
     try { await fn() } catch (e) { feedback('error'); setProblem(authProblem(e)) } finally { setBusy(false) }
   }
 
@@ -162,10 +165,14 @@ export default function SignIn({ onDone, onSeller }: { onDone: (customerId: stri
     }
     const { data, error } = await customerDb.auth.signUp({ email: email.trim(), password, options: { emailRedirectTo: authRedirectUrl('confirm') } })
     if (error) throw error
-    // With "Confirm email" on there is no session yet. Supabase answers the same way for an email that
-    // already has an account, so the app shows the same screen and never says which it was.
-    if (data.session && data.user) await enter(data.user.id)
-    else showConfirm('signup')
+    // No email confirmation: the account is ready. Show "created" and bring them back to Sign in,
+    // so they sign in with the new password (which also sends the sign-in notice).
+    if (data.session) await customerDb.auth.signOut({ scope: 'local' })
+    setMode('signin')
+    setPassword('')
+    setRepeatPassword('')
+    setCreated(true)
+    feedback('ok')
   })
 
   /** "Send me an email" actions: the same answer whether or not the email has an account. */
@@ -276,7 +283,7 @@ export default function SignIn({ onDone, onSeller }: { onDone: (customerId: stri
         {header('KNUST WAAKYE')}
         <div className="mt-5 grid grid-cols-2 gap-1 rounded-full bg-white p-1 shadow-card" role="group" aria-label="Sign in or create account">
           {(['signin', 'signup'] as const).map((m) => (
-            <button key={m} type="button" aria-pressed={mode === m} onClick={() => { setMode(m); setRepeatPassword(''); setProblem(null) }} className={`min-h-11 rounded-full text-[16px] font-bold ${mode === m ? 'bg-terra text-white' : 'text-ink-2'}`}>
+            <button key={m} type="button" aria-pressed={mode === m} onClick={() => { setMode(m); setRepeatPassword(''); setProblem(null); setCreated(false) }} className={`min-h-11 rounded-full text-[16px] font-bold ${mode === m ? 'bg-terra text-white' : 'text-ink-2'}`}>
               {m === 'signin' ? 'Sign in' : 'Create account'}
             </button>
           ))}
@@ -294,6 +301,11 @@ export default function SignIn({ onDone, onSeller }: { onDone: (customerId: stri
           <button type="button" onClick={() => go('forgot')} className="mt-1 min-h-10 self-start text-left text-[14px] font-semibold text-ink-3 underline underline-offset-4">
             Forgot password?
           </button>
+        )}
+        {created && (
+          <p role="status" className="mt-3 rounded-[16px] bg-leaf/10 px-4 py-3 text-[15px] font-semibold text-leaf">
+            Account created successfully. Sign in with your email and password.
+          </p>
         )}
         {problemEl}
         <div className="mt-auto pt-4">
