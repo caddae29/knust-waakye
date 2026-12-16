@@ -15,15 +15,14 @@ const RESEND_WAIT = 60
 
 /**
  * password: the main form (sign in / create account), never sends email on its own.
- * confirm: "check your email" after sign-up, or when signing in before confirming.
+ * created: "Account created", then back to Sign in by itself. No email confirmation for signing in or up.
  * forgot: asks for an email and sends a reset link. reset: opened from that link.
  */
-type Step = 'checking' | 'password' | 'confirm' | 'forgot' | 'reset' | 'changed' | 'created' | 'details'
+type Step = 'checking' | 'password' | 'forgot' | 'reset' | 'changed' | 'created' | 'details'
 const CHANGED_PAUSE_MS = 4000
 /** How long "Account created" shows before the Sign in page comes back by itself. */
 const CREATED_PAUSE_MS = 3000
 type Mode = 'signin' | 'signup'
-type ConfirmReason = 'signup' | 'unconfirmed' | 'expired'
 
 /** Flag a mismatch once the second box is as long as the first, or as soon as it goes wrong. */
 const showMismatch = (first: string, repeat: string) => repeat.length > 0 && first !== repeat && (repeat.length >= first.length || !first.startsWith(repeat))
@@ -67,7 +66,6 @@ export default function SignIn({ onDone, onSeller }: { onDone: (customerId: stri
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState<AuthProblem | null>(null)
   const [resendIn, setResendIn] = useState(0)
-  const [confirmReason, setConfirmReason] = useState<ConfirmReason>('signup')
   const [sent, setSent] = useState(false)
   const [resetUser, setResetUser] = useState<string | null>(null)
   const [newPassword, setNewPassword] = useState('')
@@ -93,7 +91,7 @@ export default function SignIn({ onDone, onSeller }: { onDone: (customerId: stri
     setStep('details')
   }
 
-  // On load: handle an email link (confirm or reset), or keep a customer who signed in before.
+  // On load: handle a password-reset link, or keep a customer who signed in before.
   useEffect(() => {
     const landing = takeAuthLanding()
     customerDb.auth.getSession().then(async ({ data }) => {
@@ -113,11 +111,6 @@ export default function SignIn({ onDone, onSeller }: { onDone: (customerId: stri
         if (session && !landing.failed) { setResetUser(session.user.id); setStep('reset'); return }
         setProblem(authProblem({ code: 'otp_expired' }))
         setStep('forgot')
-        return
-      }
-      if (landing.kind === 'confirm' && landing.failed && !session) {
-        setConfirmReason('expired')
-        setStep('confirm')
         return
       }
       if (session) enter(session.user.id).catch((e) => { setProblem(authProblem(e)); setStep('password') })
@@ -157,7 +150,7 @@ export default function SignIn({ onDone, onSeller }: { onDone: (customerId: stri
       await enter(data.user.id)
       return
     }
-    const { data, error } = await customerDb.auth.signUp({ email: email.trim(), password, options: { emailRedirectTo: authRedirectUrl('confirm') } })
+    const { data, error } = await customerDb.auth.signUp({ email: email.trim(), password })
     if (error) throw error
     // No email confirmation: the account is ready. Show "created" and bring them back to Sign in,
     // so they sign in with the new password (which also sends the sign-in notice).
@@ -180,7 +173,6 @@ export default function SignIn({ onDone, onSeller }: { onDone: (customerId: stri
     setResendIn(RESEND_WAIT)
   })
 
-  const resendConfirmation = () => sendEmail(() => customerDb.auth.resend({ type: 'signup', email: email.trim(), options: { emailRedirectTo: authRedirectUrl('confirm') } }))
   const sendResetLink = () => sendEmail(() => customerDb.auth.resetPasswordForEmail(email.trim(), { redirectTo: authRedirectUrl('reset') }))
 
   const saveNewPassword = () => run(async () => {
@@ -316,49 +308,6 @@ export default function SignIn({ onDone, onSeller }: { onDone: (customerId: stri
           </BigButton>
         </div>
       </form>
-    )
-  }
-
-  if (step === 'confirm') {
-    const title = confirmReason === 'signup' ? 'Check your email to confirm your account' : confirmReason === 'unconfirmed' ? 'Please confirm your email first' : 'This confirmation link has expired'
-    const askEmail = confirmReason === 'expired' || !emailOk
-    return (
-      <div className="flex h-full flex-col overflow-y-auto px-5 pt-8 pb-5">
-        {header(title)}
-        {askEmail ? (
-          <>
-            <p className="mt-4 text-[17px] leading-snug text-ink-2">It may have been used already. Enter your email and we will send a new link.</p>
-            <label htmlFor="confirm-email" className="mt-4 text-[15px] font-bold text-ink-2">Email</label>
-            <div className="mt-1.5 flex flex-col">{emailField('confirm-email')}</div>
-          </>
-        ) : (
-          <p className="mt-4 text-[17px] leading-snug text-ink-2">
-            {confirmReason === 'signup' ? 'We sent a link to ' : 'Your account is not confirmed yet. Tap the link we sent to '}
-            <strong className="text-ink">{email.trim()}</strong>
-            {confirmReason === 'signup' ? '. Tap it to finish, then come back here.' : ' when you signed up, or send a new one below.'} Check your spam folder too.
-          </p>
-        )}
-        {confirmReason === 'signup' && (
-          <p className="mt-3 text-[15px] font-semibold text-ink-3">
-            Already have an account? Sign in, or{' '}
-            <button type="button" onClick={() => go('forgot')} className="font-bold text-terra underline underline-offset-4">reset your password</button>.
-          </p>
-        )}
-        <div className="mt-4 flex flex-col items-start">
-          {resendIn > 0 ? (
-            <span className="min-h-12 py-3 text-[16px] font-semibold text-ink-3">Send again in {resendIn}s</span>
-          ) : (
-            <button type="button" onClick={resendConfirmation} disabled={busy || !emailOk} className={`min-h-12 text-[17px] ${linkClass} disabled:text-ink-3`}>
-              {busy ? 'Sending…' : 'Resend confirmation email'}
-            </button>
-          )}
-        </div>
-        {sentNote('Sent. If this email needs confirming, a new link is on its way. Check your inbox.')}
-        {problemEl}
-        <BigButton tone="terra" className="mt-auto w-full text-[20px]" onClick={() => { setMode('signin'); setPassword(''); go('password') }}>
-          {"I'VE CONFIRMED – SIGN IN"}
-        </BigButton>
-      </div>
     )
   }
 
