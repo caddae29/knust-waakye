@@ -5,7 +5,8 @@ import { useStore } from '@/lib/store'
 import { authRedirectUrl, clearAuthLanding, customerDb, takeAuthLanding } from '@/lib/supabase'
 import { BigButton, feedback } from '@/lib/ui'
 import type { Customer } from '@/lib/data'
-import waakyeImg from '@/assets/food/waakye.jpg'
+// ?inline puts the photo inside the app's code, so the sign-in page never waits on a separate image download.
+import waakyeImg from '@/assets/brand/waakye-plate.jpg?inline'
 import { GhanaFlag } from './shared'
 
 const fmtPhone = (d: string) => [d.slice(0, 2), d.slice(2, 5), d.slice(5, 9)].filter(Boolean).join(' ')
@@ -240,10 +241,10 @@ export default function SignIn({ onDone, onSeller }: { onDone: (customerId: stri
   )
 
   const header = (title: ReactNode) => (
-    <>
-      <img src={waakyeImg} alt="A plate of waakye" className="h-20 w-20 rounded-[22px] object-cover shadow-card" draggable={false} />
-      <h1 className="mt-5 font-display text-[32px] font-extrabold leading-[1.05]">{title}</h1>
-    </>
+    <div className="flex flex-col items-center text-center">
+      <img src={waakyeImg} alt="A plate of waakye" className="h-24 w-24 rounded-[24px] object-cover shadow-card" draggable={false} />
+      <h1 className="mt-4 font-display text-[32px] font-extrabold leading-[1.05]">{title}</h1>
+    </div>
   )
 
   const backToSignIn = (
