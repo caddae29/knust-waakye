@@ -4,7 +4,7 @@ import { authProblem } from '@/lib/authErrors'
 import { APP_VOICE_SCRIPTS, depositFor, foodTotal, makeOrderId, mask, orderTotal, type Network } from '@/lib/data'
 import type { DepositProof } from '@/lib/remote'
 import { activeCodes, findCustomer, useStore } from '@/lib/store'
-import { customerDb } from '@/lib/supabase'
+import { customerDb, signOutFully } from '@/lib/supabase'
 import { Avatar, BigButton, feedback } from '@/lib/ui'
 import OrderScreen, { type Draft } from './OrderScreen'
 import { ChooseNetwork, EnterNumber, HowToPay, PaymentFailed, Waiting } from './PayFlow'
@@ -121,6 +121,19 @@ export default function CustomerApp({ onSeller }: { onSeller?: () => void } = {}
   const [network, setNetwork] = useState<Network>('mtn')
   const [sheet, setSheet] = useState(false)
   const [confirmOut, setConfirmOut] = useState(false)
+  const [signingOut, setSigningOut] = useState(false)
+  const [outFailed, setOutFailed] = useState(false)
+  // Back to the sign-in page only once the sign-out has finished, or it would let them straight back in.
+  const signOut = async () => {
+    if (signingOut) return
+    setSigningOut(true)
+    setOutFailed(false)
+    const ok = await signOutFully()
+    setSigningOut(false)
+    if (!ok) { feedback('error'); setOutFailed(true); return }
+    setConfirmOut(false); setSheet(false); setCustomerId(null); setOrderId(null); setDraft(null)
+  }
+  const closeOut = () => { if (!signingOut) { setConfirmOut(false); setOutFailed(false) } }
   const [receiptFresh, setReceiptFresh] = useState(false)
   const goReceipt = (fresh: boolean) => { setReceiptFresh(fresh); setScreen('receipt') }
   const [banner, setBanner] = useState<{ title: string; body: string; key: number } | null>(null)
@@ -369,16 +382,17 @@ export default function CustomerApp({ onSeller }: { onSeller?: () => void } = {}
         </div>
       )}
       {confirmOut && (
-        <div className="absolute inset-0 z-40 flex items-center justify-center bg-ink/50 p-6" onClick={() => setConfirmOut(false)}>
+        <div className="absolute inset-0 z-40 flex items-center justify-center bg-ink/50 p-6" onClick={closeOut}>
           <div role="dialog" aria-modal="true" aria-labelledby="sign-out-title" className="animate-slide-up w-full rounded-[24px] bg-cream p-5" onClick={(e) => e.stopPropagation()}>
             <h2 id="sign-out-title" className="text-[22px] font-bold">Sign out?</h2>
             <p className="mt-1 text-[16px] text-ink-3">You will need your email and password to sign back in.</p>
+            {outFailed && <p role="alert" className="mt-3 text-[15px] font-semibold text-alarm">Could not sign out. Check your internet and try again.</p>}
             <div className="mt-5 flex gap-3">
-              <BigButton tone="light" className="flex-1" onClick={() => setConfirmOut(false)}>
+              <BigButton tone="light" className="flex-1" onClick={closeOut} disabled={signingOut}>
                 Cancel
               </BigButton>
-              <BigButton className="flex-1" onClick={() => { setConfirmOut(false); setSheet(false); setCustomerId(null); setOrderId(null); setDraft(null); void customerDb.auth.signOut() }}>
-                <LogOut size={22} /> Sign out
+              <BigButton className="flex-1" onClick={signOut} disabled={signingOut}>
+                <LogOut size={22} /> {signingOut ? 'Signing out…' : 'Sign out'}
               </BigButton>
             </div>
           </div>

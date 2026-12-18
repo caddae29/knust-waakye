@@ -376,7 +376,7 @@ export default function SignIn({ onDone, onSeller }: { onDone: (customerId: stri
 
   return (
     <form className="flex h-full flex-col overflow-y-auto px-5 pt-10 pb-5" onSubmit={(e) => { e.preventDefault(); if (name.trim() && digits.length === 9 && !busy) save() }}>
-      <h1 className="font-display text-[32px] font-extrabold leading-[1.05]">What should Auntie call you?</h1>
+      <h1 className="font-display text-[32px] font-extrabold leading-[1.05]">What is your name?</h1>
       <input
         value={name}
         onChange={(e) => setName(e.target.value)}

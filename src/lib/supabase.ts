@@ -61,4 +61,15 @@ export const customerDb = makeClient('knust-waakye-customer', true)
 /** Auntie's side. The same sign-in as everyone in the real app; a separate one only in the two-phone demo. */
 export const auntieDb = DEMO ? makeClient('knust-waakye-auntie', false) : customerDb
 
+/**
+ * Signs out and waits until this phone has really forgotten the sign-in. Screens must wait for this:
+ * the sign-in page reads the saved sign-in as it opens, and would let the person straight back in.
+ * False when it could not finish (usually no internet).
+ */
+export async function signOutFully(db: typeof customerDb = customerDb): Promise<boolean> {
+  await db.auth.signOut().catch(() => undefined)
+  const { data } = await db.auth.getSession()
+  return !data.session
+}
+
 export default customerDb

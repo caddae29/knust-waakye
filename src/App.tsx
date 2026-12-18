@@ -5,7 +5,7 @@ import CustomerApp from '@/customer/CustomerApp'
 import ErrorBoundary from '@/lib/ErrorBoundary'
 import { fmtTime } from '@/lib/data'
 import { StoreProvider, isOpen, useStore } from '@/lib/store'
-import { DEMO, customerDb } from '@/lib/supabase'
+import { DEMO, signOutFully } from '@/lib/supabase'
 
 const PHONE_W = 390
 const PHONE_H = 844
@@ -153,10 +153,12 @@ function RealApp() {
   const [role, setRole] = useState<'customer' | 'seller'>('customer')
   // Remounting the customer side after Auntie signs out starts it again at a clean sign-in page.
   const [session, setSession] = useState(0)
-  const signOutSeller = () => {
-    void customerDb.auth.signOut()
+  // Leave Auntie's screens only once the sign-out has finished, or the sign-in page lets her straight back in.
+  const signOutSeller = async () => {
+    if (!(await signOutFully())) return false
     setRole('customer')
     setSession((n) => n + 1)
+    return true
   }
   return (
     <div className="flex h-dvh justify-center bg-cream-2">

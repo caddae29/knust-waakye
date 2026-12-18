@@ -4,7 +4,7 @@ import { ITEMS, fmtTime } from '@/lib/data'
 import { authProblem } from '@/lib/authErrors'
 import { isSeller } from '@/lib/remote'
 import { useStore } from '@/lib/store'
-import { auntieDb } from '@/lib/supabase'
+import { auntieDb, signOutFully } from '@/lib/supabase'
 import { BigButton, UndoChip, feedback } from '@/lib/ui'
 import Collection from './Collection'
 import Finished from './Finished'
@@ -100,16 +100,24 @@ function ReopenedBanner() {
 }
 
 /** signedIn + onSignOut: the real app has already signed her in on the shared sign-in page. */
-export default function AuntieApp({ signedIn = false, onSignOut }: { signedIn?: boolean; onSignOut?: () => void } = {}) {
+export default function AuntieApp({ signedIn = false, onSignOut }: { signedIn?: boolean; onSignOut?: () => Promise<boolean> } = {}) {
   const { state, dispatch } = useStore()
   const [locked, setLocked] = useState(!signedIn)
   const [confirmOut, setConfirmOut] = useState(false)
-  const signOut = () => {
+  const [signingOut, setSigningOut] = useState(false)
+  const [outFailed, setOutFailed] = useState(false)
+  // One tap is enough: the dialog stays open, with the buttons off, until the sign-out has finished.
+  const signOut = async () => {
+    if (signingOut) return
+    setSigningOut(true)
+    setOutFailed(false)
+    const ok = onSignOut ? await onSignOut() : await signOutFully(auntieDb)
+    setSigningOut(false)
+    if (!ok) { feedback('error'); setOutFailed(true); return }
     setConfirmOut(false)
-    if (onSignOut) return onSignOut()
-    setLocked(true)
-    void auntieDb.auth.signOut()
+    if (!onSignOut) setLocked(true)
   }
+  const closeOut = () => { if (!signingOut) { setConfirmOut(false); setOutFailed(false) } }
   const [tab, setTab] = useState<Tab>('orders')
   const [packing, setPacking] = useState<string | null>(null)
   const [collect, setCollect] = useState<{ code?: string } | null>(null)
@@ -180,13 +188,14 @@ export default function AuntieApp({ signedIn = false, onSignOut }: { signedIn?: 
       )}
       {collect && <Collection initialCode={collect.code} onClose={() => setCollect(null)} onPack={(id) => { setCollect(null); setPacking(id) }} setUndo={setUndo} />}
       {confirmOut && (
-        <div className="absolute inset-0 z-40 flex items-center justify-center bg-ink/50 p-6" onClick={() => setConfirmOut(false)}>
+        <div className="absolute inset-0 z-40 flex items-center justify-center bg-ink/50 p-6" onClick={closeOut}>
           <div role="dialog" aria-modal="true" aria-labelledby="auntie-sign-out-title" className="animate-slide-up w-full rounded-[24px] bg-cream p-5" onClick={(e) => e.stopPropagation()}>
             <h2 id="auntie-sign-out-title" className="text-[22px] font-bold">Sign out?</h2>
             <p className="mt-1 text-[16px] text-ink-3">New orders will not reach this phone until you sign in again.</p>
+            {outFailed && <p role="alert" className="mt-3 text-[15px] font-semibold text-alarm">Could not sign out. Check your internet and try again.</p>}
             <div className="mt-5 grid grid-cols-2 gap-3">
-              <BigButton tone="light" onClick={() => setConfirmOut(false)}>Cancel</BigButton>
-              <BigButton onClick={signOut}>Sign out</BigButton>
+              <BigButton tone="light" onClick={closeOut} disabled={signingOut}>Cancel</BigButton>
+              <BigButton onClick={signOut} disabled={signingOut}>{signingOut ? 'Signing out…' : 'Sign out'}</BigButton>
             </div>
           </div>
         </div>
