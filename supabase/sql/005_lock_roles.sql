@@ -1,5 +1,5 @@
--- 005: Roles are decided by the database, never by the app.
--- Run once in the Supabase SQL Editor, after 004. Safe to run again.
+--- 005: Roles are decided by the database, never by the app.
+--- Run once in the Supabase SQL Editor, after 004. Safe to run again.
 --
 -- One sign-in page serves everyone: the app reads profiles.is_seller to decide
 -- whether to show Auntie's screens. That choice is only for convenience. What a
