@@ -1,6 +1,6 @@
 /** Turns Supabase auth errors into short, plain messages for the sign-in screens. */
 
-export type AuthErrorKind = 'wrong-password' | 'email-limit' | 'too-many-tries' | 'already-exists' | 'weak-password' | 'same-password' | 'not-confirmed' | 'link-expired' | 'account-gone' | 'email-failed' | 'signups-off' | 'bad-code' | 'other'
+export type AuthErrorKind = 'wrong-password' | 'email-limit' | 'too-many-tries' | 'already-exists' | 'weak-password' | 'same-password' | 'not-confirmed' | 'link-expired' | 'account-gone' | 'email-failed' | 'signups-off' | 'bad-code' | 'phone-taken' | 'other'
 
 export interface AuthProblem {
   kind: AuthErrorKind
@@ -19,6 +19,7 @@ const MESSAGES: Record<Exclude<AuthErrorKind, 'other'>, string> = {
   'account-gone': 'We could not find your account. Please sign in again, or create a new account.',
   'email-failed': 'We could not send the email right now. Please try again in a few minutes.',
   'signups-off': 'New accounts cannot be created right now. Please try again later, or ask Auntie.',
+  'phone-taken': 'This number has been used already. Please use a different MoMo number.',
   'bad-code': 'That code is wrong or has expired. Check the email, or send a new code.',
 }
 
@@ -40,6 +41,7 @@ const KIND_BY_CODE: Record<string, Exclude<AuthErrorKind, 'other'>> = {
   reauthentication_not_valid: 'bad-code',
   reauthentication_needed: 'bad-code',
   session_not_found: 'link-expired',
+  phone_taken: 'phone-taken',
 }
 
 export function authProblem(e: unknown): AuthProblem {

@@ -32,6 +32,8 @@ export default function Queue({ onPack, onCollect, onOpenNew, setUndo }: { onPac
   const { state, dispatch } = useStore()
   const [openShelves, setOpen] = useState<Record<Shelf, boolean>>({ waiting: true, ready: true, cooking: true, collected: false })
   const [editCooked, setEditCooked] = useState(false)
+  /** What the Open switch had to change to open the shop (Waakye finished, no packs left). */
+  const [openNote, setOpenNote] = useState<string | null>(null)
 
   const byPickup = [...state.orders].sort((a, b) => a.pickup - b.pickup)
   const isWaiting = (o: (typeof byPickup)[0]) => o.status === 'ready' && state.now - o.pickup >= 15
@@ -57,8 +59,23 @@ export default function Queue({ onPack, onCollect, onOpenNew, setUndo }: { onPac
         <button
           type="button"
           role="switch"
-          aria-checked={!state.takingOrders}
-          onClick={() => { feedback(state.takingOrders ? 'error' : 'ok'); dispatch({ type: 'setTaking', value: !state.takingOrders }) }}
+          aria-checked={open}
+          aria-label="Taking orders"
+          onClick={() => {
+            if (open) { feedback('error'); dispatch({ type: 'setTaking', value: false }); return }
+            // Turning on clears whatever was keeping the shop closed, and says so.
+            feedback('ok')
+            const fixed: string[] = []
+            if (!state.takingOrders) dispatch({ type: 'setTaking', value: true })
+            if (state.finished.waakye) { dispatch({ type: 'toggleFinished', id: 'waakye' }); fixed.push('Waakye is no longer marked finished.') }
+            if (left <= 0) {
+              const cooked = state.cooked - left + 5
+              dispatch({ type: 'setCooked', value: cooked })
+              setEditCooked(true)
+              fixed.push(`No packs were left, so Cooked today is now ${cooked}. Change it below if needed.`)
+            }
+            setOpenNote(fixed.length ? fixed.join(' ') : null)
+          }}
           className={`flex w-[124px] flex-col items-center justify-center gap-2 rounded-[20px] p-3 transition-colors ${open ? 'bg-white text-ink shadow-card' : 'bg-alarm text-white'}`}
         >
           <span className={`relative h-9 w-16 rounded-full transition-colors ${open ? 'bg-leaf' : 'bg-white/30'}`}>
@@ -67,6 +84,10 @@ export default function Queue({ onPack, onCollect, onOpenNew, setUndo }: { onPac
           <span className="text-[18px] font-bold">{open ? 'Open' : 'Stopped'}</span>
         </button>
       </div>
+
+      {openNote && open && (
+        <p role="status" className="-mt-2 rounded-[16px] bg-leaf/10 px-4 py-3 text-[15px] font-semibold text-leaf">{openNote}</p>
+      )}
 
       {/* Morning pack counter */}
       <div className="rounded-[20px] bg-white p-4 shadow-card">

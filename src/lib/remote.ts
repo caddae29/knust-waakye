@@ -318,6 +318,11 @@ export async function loadOwnCustomer(userId: string) {
 
 export async function saveCustomer(name: string, phone: string) {
   const { data, error } = await customerDb.rpc('save_customer', { p_name: name, p_phone: phone })
+  // 23505 = "already taken". The only thing this call can clash on is the number (the row's id is the
+  // person's own), so tell them plainly instead of showing a database message.
+  if (error?.code === '23505' && !/email/i.test(`${error.message} ${error.details ?? ''}`)) {
+    throw Object.assign(new Error('This number has been used already.'), { code: 'phone_taken' })
+  }
   if (error) throw error
   return customerFromDb(data as DbCustomer)
 }
@@ -357,6 +362,7 @@ export async function placeOrder(o: { id: string; code: string; packs: Pack[]; p
     p_delivery_address: o.fulfil === 'delivery' ? (o.address ?? null) : null,
     p_deposit: depositToDb(o.deposit),
   })
+  if (error?.message.includes('SHOP_CLOSED')) throw new Error('Sorry, Auntie has stopped taking orders for now. Try again when she opens.')
   const finished = error?.message.match(/ITEM_FINISHED:(.+)/)
   if (finished) throw new Error(`Sorry, ${finished[1].trim().toLowerCase()} has finished. Remove it and try again.`)
   if (error) throw error
@@ -375,16 +381,19 @@ export async function recordPayment(orderCode: string, status: 'pending' | 'succ
 
 const SETTINGS_COLUMNS = 'delivery_fee_pesewas, unlock_after_orders, deposit_small_pesewas, deposit_large_pesewas, deposit_threshold_pesewas'
 
-export async function loadSettings(): Promise<{ settings: ShopSettings; deliveryFee: number; resetAt?: number }> {
-  // finished_reset_minutes arrives with 004; read without it before then.
-  let res = await customerDb.from('shop_settings').select(`${SETTINGS_COLUMNS}, finished_reset_minutes`).maybeSingle()
-  if (res.error?.code === '42703') res = await customerDb.from('shop_settings').select(SETTINGS_COLUMNS).maybeSingle()
+export async function loadSettings(): Promise<{ settings: ShopSettings; deliveryFee: number; resetAt?: number; takingOrders?: boolean; cooked?: number }> {
+  // Newer columns arrive with later SQL files (004, 007); read without them before then.
+  const tries = [`${SETTINGS_COLUMNS}, finished_reset_minutes, taking_orders, cooked_packs`, `${SETTINGS_COLUMNS}, finished_reset_minutes`, SETTINGS_COLUMNS]
+  let res = await customerDb.from('shop_settings').select(tries[0]).maybeSingle()
+  for (const cols of tries.slice(1)) if (res.error?.code === '42703') res = await customerDb.from('shop_settings').select(cols).maybeSingle()
   const { data, error } = res
   if (error) throw error
   if (!data) throw new Error('shop_settings is empty: run supabase/sql/002_delivery_deposit.sql')
-  const r = data as unknown as { delivery_fee_pesewas: number; unlock_after_orders: number; deposit_small_pesewas: number; deposit_large_pesewas: number; deposit_threshold_pesewas: number; finished_reset_minutes?: number }
+  const r = data as unknown as { delivery_fee_pesewas: number; unlock_after_orders: number; deposit_small_pesewas: number; deposit_large_pesewas: number; deposit_threshold_pesewas: number; finished_reset_minutes?: number; taking_orders?: boolean; cooked_packs?: number }
   return {
     resetAt: r.finished_reset_minutes,
+    takingOrders: r.taking_orders,
+    cooked: r.cooked_packs,
     deliveryFee: r.delivery_fee_pesewas / 100,
     settings: { unlockAfter: r.unlock_after_orders, depositSmall: r.deposit_small_pesewas / 100, depositLarge: r.deposit_large_pesewas / 100, depositThreshold: r.deposit_threshold_pesewas / 100 },
   }
@@ -495,8 +504,9 @@ export function saveSoon(key: string, write: () => Promise<void>, onError: (e: u
 
 const pesewas = (cedis: number) => Math.round(cedis * 100)
 
-async function updateSettings(patch: { delivery_fee_pesewas?: number; finished_reset_minutes?: number }) {
+async function updateSettings(patch: { delivery_fee_pesewas?: number; finished_reset_minutes?: number; taking_orders?: boolean; cooked_packs?: number }) {
   const { data, error } = await auntieDb.from('shop_settings').update(patch).eq('id', true).select('id')
+  if (error?.code === '42703') throw new Error('The Open switch is not saved yet: run supabase/sql/007_shop_open.sql in Supabase.')
   if (error) throw error
   if (!data?.length) throw new Error("Only Auntie's account can change settings. Sign in again on Auntie's phone.")
 }
@@ -518,6 +528,8 @@ export async function savePrice(key: keyof Prices, cedis: number) {
 export const saveFinished = (id: ItemId, on: boolean) => updateItem(id, { is_finished: on })
 
 export const saveResetAt = (minutes: number) => updateSettings({ finished_reset_minutes: minutes })
+export const saveTaking = (on: boolean) => updateSettings({ taking_orders: on })
+export const saveCooked = (packs: number) => updateSettings({ cooked_packs: packs })
 
 /** Auntie has seen the morning banner: clear the old finished flags so it does not show again. */
 export async function acceptReopened(ids: ItemId[], resetAt: number) {

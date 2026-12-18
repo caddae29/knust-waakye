@@ -121,7 +121,7 @@ type Action =
   | { type: 'restore'; order?: Order; customer?: Customer; finished?: Record<ItemId, boolean> }
   | { type: 'sync'; orders: Order[]; customers: Customer[] }
   | { type: 'remoteError'; message: string | null }
-  | { type: 'settings'; settings: ShopSettings; deliveryFee?: number; resetAt?: number }
+  | { type: 'settings'; settings: ShopSettings; deliveryFee?: number; resetAt?: number; takingOrders?: boolean; cooked?: number }
   /** Item names or photos changed (ITEMS was updated in place); redraw. */
   /** The real app follows the real time of day (Ghana = UTC); the demo moves its clock by hand. */
   | { type: 'setClock'; now: number }
@@ -382,7 +382,13 @@ function reducer(s: State, a: Action): State {
       return { ...s, remoteError: a.message }
     case 'settings':
     {
-      const next = { ...s, settings: a.settings, prices: a.deliveryFee === undefined ? s.prices : { ...s.prices, delivery: a.deliveryFee } }
+      const next = {
+        ...s,
+        settings: a.settings,
+        prices: a.deliveryFee === undefined ? s.prices : { ...s.prices, delivery: a.deliveryFee },
+        takingOrders: a.takingOrders ?? s.takingOrders,
+        cooked: a.cooked ?? s.cooked,
+      }
       return a.resetAt === undefined ? next : withFinished(next, next.finishedAt, a.resetAt)
     }
     case 'menu': {
@@ -518,6 +524,16 @@ function saveSetting(a: Action, before: State, report: (e: unknown) => void): bo
       remote.saveSoon('resetAt', () => remote.saveResetAt(value), report)
       return true
     }
+    case 'setTaking': {
+      const on = a.value
+      remote.saveSoon('taking', () => remote.saveTaking(on), report, 0)
+      return true
+    }
+    case 'setCooked': {
+      const packs = Math.max(0, a.value)
+      remote.saveSoon('cooked', () => remote.saveCooked(packs), report)
+      return true
+    }
     case 'acceptReopened':
       remote.acceptReopened(before.reopened, before.resetAt).catch(report)
       return true
@@ -545,6 +561,8 @@ function settingsAction(r: Awaited<ReturnType<typeof remote.loadSettings>>): Act
     settings: r.settings,
     deliveryFee: remote.isSaving('price:delivery') ? undefined : r.deliveryFee,
     resetAt: remote.isSaving('resetAt') ? undefined : r.resetAt,
+    takingOrders: remote.isSaving('taking') ? undefined : r.takingOrders,
+    cooked: remote.isSaving('cooked') ? undefined : r.cooked,
   }
 }
 
@@ -604,6 +622,17 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     // Auntie's prices, finished switches and start time: saved shortly after her last tap.
     if (saveSetting(a, before, report)) return
     queue.current = queue.current.then(() => remoteWrite(a, before)).catch((e) => localDispatch({ type: 'remoteError', message: errorText(e) }))
+    // Auntie accepted the order that uses the last cooked pack: stop taking orders. Only here (not
+    // on every count change), so loading the day's orders never switches the shop off by itself.
+    if (a.type === 'accept' && before.takingOrders) {
+      const o = before.orders.find((x) => x.id === a.id)
+      const left = packsLeft(before)
+      if (o && o.status === 'new' && left > 0 && left - o.packs.length <= 0) {
+        const stop: Action = { type: 'setTaking', value: false }
+        localDispatch(stop)
+        saveSetting(stop, before, report)
+      }
+    }
   }, [loadSettings, report])
 
   useRemoteOrders(localDispatch, reloaders)
@@ -615,12 +644,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const t = window.setTimeout(() => localDispatch({ type: 'menu' }), Math.min(wait + 1000, 2_147_000_000))
     return () => window.clearTimeout(t)
   }, [state.resetAt, state.menuVersion])
-
-  // Auto-close ordering when the morning pack count hits zero.
-  const left = packsLeft(state)
-  useEffect(() => {
-    if (left <= 0 && state.takingOrders) dispatch({ type: 'setTaking', value: false })
-  }, [left, state.takingOrders])
 
   const value = useMemo(() => ({ state, dispatch }), [state, dispatch])
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
