@@ -30,7 +30,8 @@ import {
   type VoiceScript,
 } from './data'
 import * as remote from './remote'
-import { auntieDb, customerDb } from './supabase'
+import { friendlyError } from './friendlyError'
+import { DEMO, auntieDb, customerDb } from './supabase'
 
 export interface State {
   now: number
@@ -404,7 +405,8 @@ function reducer(s: State, a: Action): State {
   }
 }
 
-const errorText = (e: unknown) => (e instanceof Error ? e.message : typeof e === 'object' && e && 'message' in e ? String((e as { message: unknown }).message) : String(e))
+/** The test layout shows the raw error for whoever is building the app; the real app shows plain words. */
+const errorText = (e: unknown) => (DEMO ? (e instanceof Error ? e.message : typeof e === 'object' && e && 'message' in e ? String((e as { message: unknown }).message) : String(e)) : friendlyError(e))
 
 /** Database writes for an action, given the state just before it ran. Runs one at a time, in order. */
 function remoteWrite(a: Action, s: State): Promise<unknown> | null {

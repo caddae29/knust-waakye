@@ -78,7 +78,7 @@ function RemoteError() {
   if (!state.remoteError) return null
   return (
     <div role="alert" className="flex max-w-[640px] items-start gap-3 rounded-[16px] bg-white px-4 py-3 text-left text-[14px] font-semibold text-alarm shadow-card">
-      <span className="flex-1">{DEMO ? 'Could not reach Supabase: ' : 'Connection problem: '}{state.remoteError}</span>
+      <span className="flex-1">{DEMO ? 'Could not reach Supabase: ' : ''}{state.remoteError}</span>
       <button type="button" onClick={() => dispatch({ type: 'remoteError', message: null })} className="font-bold text-ink-2 underline">Dismiss</button>
     </div>
   )

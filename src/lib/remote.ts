@@ -506,7 +506,6 @@ const pesewas = (cedis: number) => Math.round(cedis * 100)
 
 async function updateSettings(patch: { delivery_fee_pesewas?: number; finished_reset_minutes?: number; taking_orders?: boolean; cooked_packs?: number }) {
   const { data, error } = await auntieDb.from('shop_settings').update(patch).eq('id', true).select('id')
-  if (error?.code === '42703') throw new Error('The Open switch is not saved yet: run supabase/sql/007_shop_open.sql in Supabase.')
   if (error) throw error
   if (!data?.length) throw new Error("Only Auntie's account can change settings. Sign in again on Auntie's phone.")
 }
@@ -528,8 +527,17 @@ export async function savePrice(key: keyof Prices, cedis: number) {
 export const saveFinished = (id: ItemId, on: boolean) => updateItem(id, { is_finished: on })
 
 export const saveResetAt = (minutes: number) => updateSettings({ finished_reset_minutes: minutes })
-export const saveTaking = (on: boolean) => updateSettings({ taking_orders: on })
-export const saveCooked = (packs: number) => updateSettings({ cooked_packs: packs })
+/**
+ * The Open switch and Cooked today. Until supabase/sql/007_shop_open.sql is run their columns do not
+ * exist: the switch then still works on Auntie's phone, just without being saved, and shows no error.
+ */
+const saveIfReady = (patch: { taking_orders?: boolean; cooked_packs?: number }) =>
+  updateSettings(patch).catch((e: { code?: string }) => {
+    if (e?.code === '42703' || e?.code === 'PGRST204') { console.warn('[settings] not saved: run supabase/sql/007_shop_open.sql', e); return }
+    throw e
+  })
+export const saveTaking = (on: boolean) => saveIfReady({ taking_orders: on })
+export const saveCooked = (packs: number) => saveIfReady({ cooked_packs: packs })
 
 /** Auntie has seen the morning banner: clear the old finished flags so it does not show again. */
 export async function acceptReopened(ids: ItemId[], resetAt: number) {
