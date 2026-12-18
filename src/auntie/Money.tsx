@@ -27,7 +27,7 @@ export default function Money({ onLock, onItems }: { onLock: () => void; onItems
   const row = 'flex min-h-16 items-center gap-3 px-4 py-3 text-[17px] font-bold'
   return (
     <div className="flex flex-col gap-4 px-4 pt-3 pb-8">
-      <span className="font-display text-[30px] font-extrabold">Money</span>
+      <span className="font-display text-[30px] font-extrabold">Settings</span>
 
       <div className="flex items-center gap-4 rounded-[20px] bg-white p-5 shadow-card">
         <span className="flex h-14 w-14 items-center justify-center rounded-full bg-cream-2"><Package size={28} /></span>

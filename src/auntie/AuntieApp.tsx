@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Ban, Grid3x3, ListChecks, LogIn, Mic, Sunrise, Wallet } from 'lucide-react'
+import { Ban, Grid3x3, ListChecks, LogIn, Mic, Settings, Sunrise } from 'lucide-react'
 import { ITEMS, fmtTime } from '@/lib/data'
 import { authProblem } from '@/lib/authErrors'
 import { isSeller } from '@/lib/remote'
@@ -135,7 +135,7 @@ export default function AuntieApp({ signedIn = false, onSignOut }: { signedIn?: 
     { id: 'orders', icon: ListChecks, label: 'Orders' },
     { id: 'mic', icon: Mic, label: 'New', badge: newCount },
     { id: 'finished', icon: Ban, label: 'Finished', badge: finishedCount, alarm: true },
-    { id: 'money', icon: Wallet, label: 'Money' },
+    { id: 'money', icon: Settings, label: 'Settings' },
   ]
 
   return (
